@@ -1048,8 +1048,17 @@ func _test_cpu_final_battle(dungeon_stats: PlayerStats) -> void:
 	await _cpu_frozen_while_paused(f2)
 
 	# P1 shoots straight at the CPU (kept invincible so the duel doesn't end).
-	# Medium ignores some bullets (dodge_skill) and sidesteps others, so allow
-	# up to 16 shots and stop at the first shield.
+	# This checks that the shield works, not Medium's odds. Left to Medium's rolls
+	# (react 75% × shield 40%, and only for shots that would really hit), about 14%
+	# of shots get shielded, so 16 shots with none happened ~9% of the time.
+	# rng_seed doesn't pin that down, because frame timing changes which
+	# bullets get which rolls. So for this check the CPU always reacts and always
+	# picks the shield. Shots that would miss are still sidestepped, so allow up
+	# to 16 and stop at the first shield.
+	var medium := brain.profile
+	brain.profile = medium.duplicate()
+	brain.profile.dodge_skill = 1.0
+	brain.profile.shield_skill = 1.0
 	var shielded := false
 	for i in 16:
 		if shielded:
@@ -1060,6 +1069,7 @@ func _test_cpu_final_battle(dungeon_stats: PlayerStats) -> void:
 			await wait(0.1)
 			shielded = shielded or f2.shield.is_active
 	check(shielded, "the CPU raises its shield against incoming shots")
+	brain.profile = medium
 	f1.invincible = false
 
 	# P1 stands still from here on and should lose.
